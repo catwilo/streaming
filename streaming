@@ -13,9 +13,30 @@ if [[ ${1:-} == sunshine || ${1:-} == moonlight ]]; then
     shift
     streaming_cli "$role" "$@"
 elif [[ ${1:-} == -h || ${1:-} == --help || -z ${1:-} ]]; then
-    printf '%s\n' \
-        'Usage: streaming sunshine|moonlight COMMAND' \
-        'Manage Sunshine on Debian or Moonlight on Debian/Termux.'
+    if [[ -t 1 && -z ${NO_COLOR:-} ]]; then
+        bold=$'\033[1m' cyan=$'\033[36m' green=$'\033[32m' reset=$'\033[0m'
+    else
+        bold='' cyan='' green='' reset=''
+    fi
+    printf '%sUsage%s  streaming GROUP COMMAND [ARGS]\n\n' "$bold" "$reset"
+    printf '%sGroups%s\n' "$bold" "$reset"
+    printf '  %sSunshine%s   Server on Debian X11\n' "$cyan" "$reset"
+    printf '  %sMoonlight%s  Client on Debian or Termux\n\n' "$green" "$reset"
+    printf '%sSunshine%s\n' "$cyan" "$reset"
+    printf '  start                 Start streaming-sunshine.service\n'
+    printf '  stop                  Stop the service\n'
+    printf '  restart               Restart the service\n'
+    printf '  status                Show service status\n'
+    printf '  logs                  Show recent service logs\n\n'
+    printf '%sMoonlight%s\n' "$green" "$reset"
+    printf '  start                 Open client (HOST APP also works on Debian)\n'
+    printf '  stop                  Stop Debian client service\n'
+    printf '  restart               Restart Debian client service\n'
+    printf '  status                Show Debian client status\n'
+    printf '  logs                  Show Debian client logs\n\n'
+    printf '%sExamples%s\n' "$bold" "$reset"
+    printf '  sunshine start        moonlight start\n'
+    printf '  moonlight start db2 Desktop\n'
 else
     fail "Unknown component: $1. Run streaming --help."
 fi

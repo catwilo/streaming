@@ -47,6 +47,7 @@ for role in "${roles[@]}"; do
             old_target=$(readlink -f -- "$destination")
             case $old_target in
                 "$STREAMING_ROOT/run_sunshine.sh"|"$STREAMING_ROOT/run_moonlight.sh") ;;
+                "$STREAMING_ROOT/streaming") ;;
                 *) fail "Existing $destination is not a streaming wrapper." ;;
             esac
         elif [[ ! -L $destination ]]; then

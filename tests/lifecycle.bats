@@ -15,6 +15,33 @@ setup() { setup_env; }
     [[ "$output" == *"takes no arguments"* ]]
 }
 
+@test "global help groups every subcommand and supports all help aliases" {
+    for flag in -h --help; do
+        run "$REPO/streaming" "$flag"
+        [ "$status" -eq 0 ]
+        [[ "$output" == *"Sunshine"* && "$output" == *"Moonlight"* ]]
+        [[ "$output" == *"start"* && "$output" == *"stop"* && "$output" == *"logs"* ]]
+        [[ "$output" != *$'\033['* ]]
+    done
+    run "$REPO/streaming"
+    [ "$status" -eq 0 ]
+    [[ "$output" == *"Usage"* && "$output" == *"Examples"* ]]
+}
+
+@test "install links Sunshine name to the unified streaming CLI" {
+    # Exercise the installer's linking logic in an isolated HOME/PATH.
+    tmp="$BATS_TEST_TMPDIR/install-home"
+    mkdir -p "$tmp/bin"
+    cat > "$tmp/bin/sunshine" <<'SH'
+#!/usr/bin/env bash
+exit 0
+SH
+    chmod +x "$tmp/bin/sunshine"
+    run env HOME="$tmp" PATH="$tmp/bin:/usr/bin:/bin" bash "$REPO/install.sh" sunshine
+    [ "$status" -eq 0 ]
+    [ "$(readlink -f "$tmp/.local/bin/sunshine")" = "$REPO/streaming" ]
+}
+
 @test "Sunshine probes the caller's display and starts only its dedicated unit" {
     source "$REPO/lib/platforms/debian.sh"
     systemctl() { return 1; }
