@@ -9,22 +9,23 @@ source "$STREAMING_ROOT/lib/platform.sh"
 source "$STREAMING_ROOT/lib/cli.sh"
 
 invoked_as=${0##*/}
-if [[ $invoked_as == sunshine || $invoked_as == moonlight ]]; then
+if [[ $invoked_as == sunshine || $invoked_as == moonlight || $invoked_as == rustdesk ]]; then
     streaming_cli "$invoked_as" "$@"
-elif [[ ${1:-} == sunshine || ${1:-} == moonlight ]]; then
+elif [[ ${1:-} == sunshine || ${1:-} == moonlight || ${1:-} == rustdesk ]]; then
     role=$1
     shift
     streaming_cli "$role" "$@"
 elif [[ ${1:-} == -h || ${1:-} == --help || -z ${1:-} ]]; then
     if [[ -t 1 && -z ${NO_COLOR:-} ]]; then
-        bold=$'\033[1m' cyan=$'\033[36m' green=$'\033[32m' reset=$'\033[0m'
+        bold=$'\033[1m' cyan=$'\033[36m' green=$'\033[32m' yellow=$'\033[33m' reset=$'\033[0m'
     else
-        bold='' cyan='' green='' reset=''
+        bold='' cyan='' green='' yellow='' reset=''
     fi
     printf '%sUsage%s  streaming GROUP COMMAND [ARGS]\n\n' "$bold" "$reset"
     printf '%sGroups%s\n' "$bold" "$reset"
     printf '  %sSunshine%s   Server on Debian X11\n' "$cyan" "$reset"
     printf '  %sMoonlight%s  Client on Debian or Termux\n\n' "$green" "$reset"
+    printf '  %sRustDesk%s   Remote support on Debian or Android\n' "$yellow" "$reset"
     printf '%sSunshine%s\n' "$cyan" "$reset"
     printf '  start                 Start streaming-sunshine.service\n'
     printf '  stop                  Stop the service\n'
@@ -37,9 +38,16 @@ elif [[ ${1:-} == -h || ${1:-} == --help || -z ${1:-} ]]; then
     printf '  restart               Restart Debian client service\n'
     printf '  status                Show Debian client status\n'
     printf '  logs                  Show Debian client logs\n\n'
+    printf '%sRustDesk%s\n' "$yellow" "$reset"
+    printf '  start                 Start the RustDesk desktop client\n'
+    printf '  stop                  Stop its managed client instance\n'
+    printf '  restart               Restart its managed client instance\n'
+    printf '  status                Show Android app or Debian unit status\n'
+    printf '  logs                  Show Android or Debian client logs\n\n'
     printf '%sExamples%s\n' "$bold" "$reset"
     printf '  sunshine start        moonlight start\n'
     printf '  moonlight start db2 Desktop\n'
+    printf '  rustdesk start        rustdesk status\n'
 else
     fail "Unknown component: $1. Run streaming --help."
 fi

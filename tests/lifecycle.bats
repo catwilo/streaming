@@ -19,13 +19,61 @@ setup() { setup_env; }
     for flag in -h --help; do
         run "$REPO/streaming" "$flag"
         [ "$status" -eq 0 ]
-        [[ "$output" == *"Sunshine"* && "$output" == *"Moonlight"* ]]
+    [[ "$output" == *"Sunshine"* && "$output" == *"Moonlight"* && "$output" == *"RustDesk"* ]]
         [[ "$output" == *"start"* && "$output" == *"stop"* && "$output" == *"logs"* ]]
         [[ "$output" != *$'\033['* ]]
     done
     run "$REPO/streaming"
     [ "$status" -eq 0 ]
     [[ "$output" == *"Usage"* && "$output" == *"Examples"* ]]
+}
+
+@test "install links RustDesk command to the shared CLI" {
+    tmp="$BATS_TEST_TMPDIR/rustdesk-home"
+    mkdir -p "$tmp/bin"
+    cat > "$tmp/bin/rustdesk" <<'SH'
+#!/usr/bin/env bash
+exit 0
+SH
+    chmod +x "$tmp/bin/rustdesk"
+    run env HOME="$tmp" PATH="$tmp/bin:/usr/bin:/bin" bash "$REPO/install.sh" rustdesk
+    [ "$status" -eq 0 ]
+    [ "$(readlink -f "$tmp/.local/bin/rustdesk")" = "$REPO/streaming" ]
+    run env HOME="$tmp" PATH="$tmp/bin:/usr/bin:/bin" bash "$REPO/install.sh" rustdesk
+    [ "$status" -eq 0 ]
+    [ "$(readlink -f "$tmp/.local/bin/rustdesk")" = "$REPO/streaming" ]
+    run "$tmp/.local/bin/rustdesk" --help
+    [ "$status" -eq 0 ]
+    [[ "$output" == *"Usage: streaming rustdesk"* ]]
+}
+
+@test "RustDesk Debian installer skips an already installed package" {
+    source "$REPO/lib/install/debian.sh"
+    dpkg-query() {
+        if [[ $* == *'db:Status-Status'* ]]; then printf 'installed\n';
+        else printf '1.5.1\n'; fi
+    }
+    run streaming_install_rustdesk_debian
+    [ "$status" -eq 0 ]
+    [[ "$output" == *"already installed (1.5.1)"* ]]
+}
+
+@test "RustDesk Termux installer verifies and opens APK confirmation" {
+    source "$REPO/lib/install/termux.sh"
+    export XDG_CACHE_HOME="$BATS_TEST_TMPDIR/cache"
+    pm() { return 1; }
+    getprop() { printf 'arm64-v8a\n'; }
+    curl() {
+        while (( $# )); do
+            if [[ $1 == --output ]]; then : > "$2"; shift 2; else shift; fi
+        done
+    }
+    sha256sum() { cat >/dev/null; }
+    termux-open() { printf 'APK installer: %s\n' "$1"; }
+    run streaming_install_rustdesk_termux
+    [ "$status" -eq 0 ]
+    [[ "$output" == *"APK installer:"* && "$output" == *"Confirm installation"* ]]
+    [ -f "$XDG_CACHE_HOME/streaming/rustdesk-1.5.1-aarch64-signed.apk" ]
 }
 
 @test "install links Sunshine name to the unified streaming CLI" {
@@ -60,6 +108,23 @@ SH
     [[ "$output" == *'</usr/bin/sunshine>'* ]]
 }
 
+@test "RustDesk delegates to the package system service idempotently" {
+    source "$REPO/lib/platforms/debian.sh"
+    systemctl() { [[ $* != *is-active* ]] && return 0; return 3; }
+    sudo() { printf '<%s>\n' "$@"; }
+    run debian_service rustdesk start
+    [ "$status" -eq 0 ]
+    [[ "$output" == *'<systemctl>'* && "$output" == *'<start>'* && "$output" == *'<rustdesk.service>'* ]]
+    systemctl() { return 0; }
+    run debian_service rustdesk start
+    [ "$status" -eq 0 ]
+    [[ "$output" == *'already running'* ]]
+    systemctl() { printf 'Failed to connect to system bus\n' >&2; return 1; }
+    run debian_service rustdesk status
+    [ "$status" -eq 1 ]
+    [[ "$output" == *'Cannot query rustdesk.service'* ]]
+}
+
 @test "Moonlight keeps the app name as a single literal argument" {
     source "$REPO/lib/platforms/debian.sh"
     systemctl() { return 1; }
@@ -77,4 +142,16 @@ SH
     run android_moonlight start
     [ "$status" -eq 0 ]
     [[ "$output" == *'<com.limelight/.PcView>'* ]]
+}
+
+@test "Termux RustDesk commands control only its Android app" {
+    source "$REPO/lib/platforms/termux.sh"
+    pm() { [[ $* == 'path com.carriez.flutter_hbb' ]]; }
+    am() { printf '<%s>\n' "$@"; }
+    run android_rustdesk start
+    [ "$status" -eq 0 ]
+    [[ "$output" == *'<-n>'* && "$output" == *'<com.carriez.flutter_hbb/.MainActivity>'* ]]
+    run android_rustdesk stop
+    [ "$status" -eq 0 ]
+    [[ "$output" == *'<force-stop>'* && "$output" == *'<com.carriez.flutter_hbb>'* ]]
 }

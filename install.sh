@@ -12,17 +12,18 @@ case ${1:-} in
         if [[ $STREAMING_PLATFORM == termux ]]; then target=moonlight; else target=sunshine; fi
         ;;
     -h|--help)
-        printf '%s\n' 'Usage: ./install.sh [sunshine|moonlight|both]'
+        printf '%s\n' 'Usage: ./install.sh [sunshine|moonlight|rustdesk|both]'
         exit 0
         ;;
-    sunshine|moonlight|both) target=$1 ;;
+    sunshine|moonlight|rustdesk|both) target=$1 ;;
     *) fail "Unknown component: $1. See --help." ;;
 esac
 (( $# <= 1 )) || fail "See --help."
 (( EUID != 0 )) || fail "Run ./install.sh as your normal user."
 case $target in both) roles=(sunshine moonlight) ;; *) roles=("$target") ;; esac
 if [[ $STREAMING_PLATFORM == termux ]]; then
-    [[ $target == moonlight ]] || fail "Termux supports only Moonlight Android."
+    [[ $target == moonlight || $target == rustdesk ]] ||
+        fail "Termux supports Moonlight and RustDesk Android only."
     bin_dir="$PREFIX/bin"
 else
     bin_dir="$HOME/.local/bin"
@@ -33,10 +34,24 @@ if [[ $STREAMING_PLATFORM == debian ]]; then
         if [[ $role == sunshine ]]; then
             streaming_binary sunshine "${SUNSHINE_BIN:-}" >/dev/null ||
                 fail "Install Sunshine from your trusted Debian package source first."
-        elif ! streaming_binary moonlight-qt "${MOONLIGHT_BIN:-}" >/dev/null; then
-            fail "Install Moonlight Qt from your trusted package source first."
+        elif [[ $role == moonlight ]]; then
+            streaming_binary moonlight-qt "${MOONLIGHT_BIN:-}" >/dev/null ||
+                fail "Install Moonlight Qt from your trusted package source first."
+        else
+            if ! streaming_binary rustdesk "${RUSTDESK_BIN:-}" >/dev/null; then
+                # shellcheck source=/dev/null
+                source "$STREAMING_ROOT/lib/install/debian.sh"
+                streaming_install_rustdesk_debian
+            fi
+            streaming_binary rustdesk "${RUSTDESK_BIN:-}" >/dev/null ||
+                fail "RustDesk installation did not provide an executable."
         fi
     done
+elif [[ $STREAMING_PLATFORM == termux && $target == rustdesk ]]; then
+    # shellcheck source=/dev/null
+    source "$STREAMING_ROOT/lib/install/termux.sh"
+    streaming_install_rustdesk_termux
+    [[ ${STREAMING_ANDROID_INSTALL_PENDING:-0} == 0 ]] || exit 0
 fi
 
 for role in "${roles[@]}"; do

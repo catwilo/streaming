@@ -2,8 +2,8 @@
 # Validate CLI arguments and dispatch to one platform implementation.
 streaming_cli() {
     local role=${1:-} action=${2:-}
-    if [[ $role != sunshine && $role != moonlight ]]; then
-        fail "Usage: streaming sunshine|moonlight COMMAND."
+    if [[ $role != sunshine && $role != moonlight && $role != rustdesk ]]; then
+        fail "Usage: streaming sunshine|moonlight|rustdesk COMMAND."
     fi
     shift
     if [[ -z $action ]]; then
@@ -16,14 +16,18 @@ streaming_cli() {
             printf 'Usage: streaming %s start|status|logs|restart|stop\n' "$role"
             if [[ $role == sunshine ]]; then
                 printf '%s\n' 'Start from the Debian desktop terminal or its user systemd manager.'
-            else
+            elif [[ $role == moonlight ]]; then
                 printf '%s\n' 'Termux opens Moonlight Android; Debian opens Moonlight Qt.'
+            else
+                printf '%s\n' 'Termux opens RustDesk Android; Debian opens its desktop client.'
             fi
             return 0
             ;;
         start)
-            if (( $# )) && [[ $role != moonlight || $# != 2 ]]; then
-                fail "Use start without arguments, or moonlight start HOST APP."
+            if [[ $role == moonlight ]]; then
+                (( $# == 0 || $# == 2 )) || fail "Use moonlight start or moonlight start HOST APP."
+            elif (( $# )); then
+                fail "$role start takes no arguments."
             fi
             ;;
         stop|restart|status|logs)
@@ -36,8 +40,11 @@ streaming_cli() {
     # shellcheck source=/dev/null
     source "$STREAMING_ROOT/lib/platforms/$STREAMING_PLATFORM.sh"
     if [[ $STREAMING_PLATFORM == termux ]]; then
-        [[ $role == moonlight ]] || fail "Sunshine runs on Debian only."
-        android_moonlight "$action" "$@"
+        case $role in
+            moonlight) android_moonlight "$action" "$@" ;;
+            rustdesk) android_rustdesk "$action" ;;
+            sunshine) fail "Sunshine runs on Debian only." ;;
+        esac
     else
         debian_service "$role" "$action" "$@"
     fi
