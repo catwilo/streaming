@@ -28,8 +28,7 @@ streaming_binary() {
     fi
     for candidate in "${candidates[@]}"; do
         [[ $candidate == /* && -f $candidate && -x $candidate ]] || continue
-        if [[ $candidate -ef $STREAMING_ROOT/run_sunshine.sh ||
-              $candidate -ef $STREAMING_ROOT/run_moonlight.sh ||
+        if [[ $candidate -ef $STREAMING_ROOT/streaming ||
               ( $candidate == "$HOME/.local/bin/sunshine" && -z $override ) ]]; then
             continue
         fi

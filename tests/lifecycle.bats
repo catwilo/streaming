@@ -4,13 +4,13 @@ load helpers
 setup() { setup_env; }
 
 @test "Sunshine rejects Termux before invoking a service manager" {
-    run env TERMUX_VERSION=test "$REPO/run_sunshine.sh" start
+    run env TERMUX_VERSION=test "$REPO/streaming" sunshine start
     [ "$status" -eq 1 ]
     [[ "$output" == *"Sunshine runs on Debian only"* ]]
 }
 
 @test "old force-xorg flag cannot stop the desktop" {
-    run "$REPO/run_sunshine.sh" stop --force-xorg
+    run "$REPO/streaming" sunshine stop --force-xorg
     [ "$status" -eq 1 ]
     [[ "$output" == *"takes no arguments"* ]]
 }

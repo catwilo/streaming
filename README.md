@@ -1,67 +1,51 @@
 # Streaming
 
-Share the existing Debian X11 desktop with Sunshine. Use Moonlight Android on
-tx2 or Moonlight Qt on Debian. No streaming components are needed in Debux.
+Sunshine on the existing Debian X11 desktop streams to Moonlight on tx2.
+The client uses Android's display; Debux does not need a second desktop.
 
-## db2: Sunshine
+## db2: server
 
-Install Sunshine from a trusted Debian package for this system. From the repo,
-as your desktop user, run `./install.sh sunshine`. If you have a local package
-and want the installer to pass it to APT, use
-`./install.sh sunshine /absolute/path/to/sunshine.deb`.
-Sunshine needs access to the desktop and to its capture, encoder and input
-devices. Use the permissions and setup provided by the Sunshine package.
-Install Debian's `x11-xserver-utils` to make `xrandr` available.
+Install Sunshine from a trusted Debian package source, then distribute this
+repo with `ut distribute streaming`. Distribution creates the `sunshine`
+command; it does not install system packages.
 
-Open a terminal in the X11 desktop you want to share and run:
+From the X11 desktop session, use:
 
-    ./run_sunshine.sh start
-    ./run_sunshine.sh status
-    ./run_sunshine.sh logs
+```sh
+sunshine start
+sunshine status
+sunshine logs
+sunshine stop
+```
 
-Pair Moonlight with db2 and select Desktop in the client. Keep the desktop
-session open. Start, restart and stop operate on this repo's user service.
-A package-managed Sunshine instance can also serve the same client. If
-Sunshine is already running, use that instance or stop it through its own
-manager before starting this service.
+The command manages only `streaming-sunshine.service` in the user's systemd
+manager. The unit captures the existing X11 session and restarts Sunshine a
+limited number of times after failure. Start must have the desktop's
+`DISPLAY` and `XAUTHORITY`; `desktop` publishes these to the systemd user
+manager when i3 starts. If those variables changed, restart i3 before starting
+Sunshine. Pair Moonlight with db2 and select Desktop.
 
-## tx2: Moonlight Android
+If a separate package-managed Sunshine process is already running, stop it
+through its own manager before using this service.
 
-With Moonlight Android installed, open it from the app drawer or run
-`./install.sh moonlight` in Termux to link the launcher into the Termux prefix.
-Use `moonlight start` from the foreground terminal to open the app. Pair and
-manage the stream from the app. This path uses Android's display.
+## tx2: Android client
 
-## Debian client
+Install Moonlight Android from Android's app store. Distribute this repo for
+Termux with `ut distribute streaming`, then run `moonlight start` to open the
+installed Android activity. Pair and manage the stream in Moonlight. The
+Termux command does not install another display server or Android app.
 
-Install Moonlight Qt from a package or an existing executable appropriate to
-the Debian release and architecture. Run `./install.sh moonlight`, optionally
-passing a trusted local Moonlight Qt Debian package. Use `moonlight start`
-for the UI or `moonlight start HOST APP` for a paired host. Use
-`moonlight stop`, `moonlight restart`, `moonlight status` and
-`moonlight logs` to manage this instance.
+## Debian Moonlight Qt
 
-Both Debian launchers require a working systemd user manager. Set
-`SUNSHINE_BIN` or `MOONLIGHT_BIN` to an absolute executable path if lookup
-needs an override. Use the entry scripts directly if the install directory
-is not on your PATH.
+Install Moonlight Qt from a trusted package source, distribute the repo, and
+run `moonlight start`. Use `moonlight start HOST APP` to open a stream with
+those arguments. `stop`, `restart`, `status`, and `logs` manage only this
+repo's `streaming-moonlight.service` user unit.
 
-## Migration
-
-The previous version could have a watchdog running in a Byobu pane. Identify
-and stop that specific watchdog before changing services. Its old stop
-commands can affect other X11 processes. Confirm the previous Sunshine
-instance has stopped or continue managing it through its existing service.
-
-Move aside verified old streaming wrappers at the link destinations printed
-by the installer. Remove the old copied installation only after confirming
-its location and reviewing its configuration. Existing system Xorg, udev,
-shell, and Sunshine configuration require separate review before removal.
-Check Sunshine's web UI access scope and keep WAN access restricted unless
-intentionally configured. If you need a headless session, provision that
-session separately and start Sunshine with its display and authorization.
+Run `streaming --help` for the shared CLI overview. Set `SUNSHINE_BIN` or
+`MOONLIGHT_BIN` to an absolute executable if binary lookup needs an override.
 
 ## Tests
 
-Run `./tests/run.sh` with Bats installed. The tests use command stubs and
-leave the graphical session and services alone.
+Run `./tests/run.sh` with Bats installed. Tests use command stubs and do not
+start real services or access the graphical session.

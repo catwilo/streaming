@@ -1,7 +1,10 @@
 #!/usr/bin/env bash
 # Validate CLI arguments and dispatch to one platform implementation.
 streaming_cli() {
-    local role=$1 action=${2:-}
+    local role=${1:-} action=${2:-}
+    if [[ $role != sunshine && $role != moonlight ]]; then
+        fail "Usage: streaming sunshine|moonlight COMMAND."
+    fi
     shift
     if [[ -z $action ]]; then
         action=help
@@ -10,14 +13,11 @@ streaming_cli() {
     fi
     case $action in
         help|-h|--help)
+            printf 'Usage: streaming %s start|status|logs|restart|stop\n' "$role"
             if [[ $role == sunshine ]]; then
-                printf '%s\n' \
-                    'Usage: sunshine start|status|logs|restart|stop' \
-                    'Start from the Debian desktop terminal so Sunshine inherits its X11 session.'
+                printf '%s\n' 'Start from the Debian desktop terminal or its user systemd manager.'
             else
-                printf '%s\n' \
-                    'Usage: moonlight start|status|logs|restart|stop' \
-                    'On Termux, start opens Moonlight Android. On Debian, start opens Moonlight Qt.'
+                printf '%s\n' 'Termux opens Moonlight Android; Debian opens Moonlight Qt.'
             fi
             return 0
             ;;

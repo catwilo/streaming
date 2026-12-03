@@ -1,10 +1,10 @@
 # Architecture
 
-- `install.sh` validates the platform and selected role, checks the installed
-  Debian binaries or delegates a supplied Debian package to APT, and
-  creates symlinks to the checked-out scripts.
-- `run_sunshine.sh` and `run_moonlight.sh` resolve the checkout and call
+- `streaming` is the only CLI entry point. It resolves the checkout and calls
   the common dispatcher in `lib/cli.sh`.
+- `install.sh` checks prerequisites and creates `sunshine` and `moonlight`
+  symlinks to `streaming`. System packages are installed separately by the
+  system package manager.
 - `lib/platform.sh` detects Termux or Debian and resolves Debian binaries,
   excluding this repo's wrappers.
 - `lib/platforms/debian.sh` passes the active display environment into
