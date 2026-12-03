@@ -8,7 +8,10 @@ source "$STREAMING_ROOT/lib/platform.sh"
 # shellcheck source=/dev/null
 source "$STREAMING_ROOT/lib/cli.sh"
 
-if [[ ${1:-} == sunshine || ${1:-} == moonlight ]]; then
+invoked_as=${0##*/}
+if [[ $invoked_as == sunshine || $invoked_as == moonlight ]]; then
+    streaming_cli "$invoked_as" "$@"
+elif [[ ${1:-} == sunshine || ${1:-} == moonlight ]]; then
     role=$1
     shift
     streaming_cli "$role" "$@"

@@ -40,6 +40,9 @@ SH
     run env HOME="$tmp" PATH="$tmp/bin:/usr/bin:/bin" bash "$REPO/install.sh" sunshine
     [ "$status" -eq 0 ]
     [ "$(readlink -f "$tmp/.local/bin/sunshine")" = "$REPO/streaming" ]
+    run "$tmp/.local/bin/sunshine" --help
+    [ "$status" -eq 0 ]
+    [[ "$output" == *"Usage: streaming sunshine"* ]]
 }
 
 @test "Sunshine probes the caller's display and starts only its dedicated unit" {
