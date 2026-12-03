@@ -12,7 +12,7 @@ setup() { setup_env; }
 @test "old force-xorg flag cannot stop the desktop" {
     run "$REPO/run_sunshine.sh" stop --force-xorg
     [ "$status" -eq 1 ]
-    [[ "$output" == *"desktop is managed separately"* ]]
+    [[ "$output" == *"takes no arguments"* ]]
 }
 
 @test "Sunshine probes the caller's display and starts only its dedicated unit" {

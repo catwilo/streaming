@@ -5,8 +5,22 @@ debian_service() {
     shift 2
     local unit="streaming-$role.service"
     case $action in
-        status) systemctl --user status --no-pager "$unit" ;;
-        logs) journalctl --user --unit "$unit" --no-pager -n 100 ;;
+        status)
+            if ! systemctl --user is-active --quiet "$unit"; then
+                printf '%s is stopped.\n' "$role"
+                return 0
+            fi
+            systemctl --user status --no-pager "$unit"
+            ;;
+        logs)
+            local state
+            state=$(systemctl --user show -p LoadState --value "$unit") || return
+            if [[ $state == not-found ]]; then
+                printf '%s has no service log yet.\n' "$role"
+                return 0
+            fi
+            journalctl --user --unit "$unit" --no-pager -n 100
+            ;;
         stop)
             local state
             state=$(systemctl --user show -p LoadState --value "$unit") || return
@@ -29,13 +43,23 @@ _debian_start() {
         return 0
     fi
     if [[ $role == sunshine ]]; then
+        local manager_env manager_display manager_xauthority
+        manager_env=$(systemctl --user show-environment) ||
+            fail "Cannot read the systemd user environment."
+        while IFS= read -r value; do
+            case $value in
+                DISPLAY=*) manager_display=${value#DISPLAY=} ;;
+                XAUTHORITY=*) manager_xauthority=${value#XAUTHORITY=} ;;
+            esac
+        done <<< "$manager_env"
+        export DISPLAY="${DISPLAY:-$manager_display}"
+        export XAUTHORITY="${XAUTHORITY:-$manager_xauthority}"
         if pgrep -u "$EUID" -x sunshine >/dev/null; then
             fail "Another Sunshine is already running. Use that instance or stop it through its own manager."
         fi
         binary=$(streaming_binary sunshine "${SUNSHINE_BIN:-}") ||
             fail "Sunshine missing. Run ./install.sh sunshine."
-        export DISPLAY="${DISPLAY:-${DISPLAY_NUM:-}}"
-        [[ -n $DISPLAY ]] || fail "Run from the Debian X11 desktop terminal."
+        [[ -n $DISPLAY ]] || fail "No DISPLAY in the X11 session. Restart i3 to publish it to systemd."
         command -v xrandr >/dev/null || fail "Install x11-xserver-utils to check X11."
         xrandr --query >/dev/null ||
             fail "Cannot open DISPLAY=$DISPLAY. Run as the desktop user with its XAUTHORITY."
@@ -61,7 +85,6 @@ _debian_start() {
     if [[ -n $unset_env ]]; then
         environment+=(-p "UnsetEnvironment=${unset_env# }")
     fi
-    # systemd expands shell-style variables in command arguments.
     for key in "${!args[@]}"; do
         args[key]=${args[key]//\$/\$\$}
     done
