@@ -6,10 +6,17 @@ STREAMING_ROOT=$(dirname -- "$(readlink -f -- "${BASH_SOURCE[0]}")")
 # shellcheck source=/dev/null
 source "$STREAMING_ROOT/lib/platform.sh"
 
+STREAMING_PLATFORM=$(platform_detect)
 case ${1:-} in
-    ''|-h|--help)
-        printf '%s\n' 'Usage: ./install.sh sunshine|moonlight|both [PACKAGE.deb]' \
-            'Use PACKAGE.deb on Debian to install a trusted package for one component.'
+    ''|auto)
+        if [[ $STREAMING_PLATFORM == termux ]]; then
+            target=moonlight
+        else
+            target=sunshine
+        fi
+        ;;
+    -h|--help)
+        printf '%s\n' 'Usage: ./install.sh [sunshine|moonlight|both [PACKAGE.deb]]'
         exit 0
         ;;
     sunshine|moonlight|both) target=$1 ;;
@@ -17,14 +24,13 @@ case ${1:-} in
 esac
 (( $# <= 2 )) || fail "See --help."
 (( EUID != 0 )) || fail "Run ./install.sh as your normal user."
-STREAMING_PLATFORM=$(platform_detect)
 case $target in
     both) roles=(sunshine moonlight) ;;
     *) roles=("$target") ;;
 esac
 package_file=${2:-}
 if [[ $STREAMING_PLATFORM == termux ]]; then
-    [[ $target == moonlight && $# == 1 ]] ||
+    [[ $target == moonlight && $# -le 1 ]] ||
         fail "Termux supports only the installed Moonlight Android client."
     bin_dir="$PREFIX/bin"
 else
@@ -54,10 +60,10 @@ if [[ $STREAMING_PLATFORM == debian ]]; then
     for role in "${roles[@]}"; do
         if [[ $role == sunshine ]]; then
             streaming_binary sunshine "${SUNSHINE_BIN:-}" ||
-                fail "Install a trusted Sunshine package with ./install.sh sunshine /path/to/sunshine.deb."
+                fail "Install a trusted Sunshine package first."
         else
             streaming_binary moonlight-qt "${MOONLIGHT_BIN:-}" ||
-                fail "Install Moonlight Qt first, or pass its official .deb for this Debian architecture."
+                fail "Install Moonlight Qt before linking its launcher."
         fi
     done
 fi
