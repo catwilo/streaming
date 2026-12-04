@@ -51,11 +51,10 @@ RustDesk is the interactive remote-support option; Sunshine/Moonlight remains
 the low-latency full-desktop stream. On db2, `./install.sh rustdesk` downloads
 the pinned official Debian package, verifies its SHA256, installs it through
 APT, and links the `rustdesk` command. It skips package installation when that
-RustDesk package is already present. On tx2, first distribute this repo, then
-run `./install.sh rustdesk`; Android opens its APK confirmation screen. After
-confirming installation, run the command once more to link the Termux command.
+RustDesk package is already present. On tx2, use the RustDesk APK directly;
+this repo does not wrap its Android app.
 
-Use the same commands on either platform:
+On Debian, use:
 
 ```sh
 rustdesk start
@@ -65,20 +64,17 @@ rustdesk restart
 rustdesk stop
 ```
 
-On Debian, these commands manage the package's `rustdesk.service` (start,
-stop, restart and status); start/stop/restart use `sudo`. On Termux, they open
-or force-stop the RustDesk Android app; Android controls its screen-capture
-and input permissions. Configure RustDesk's ID/relay settings and access
-password in its app. These settings are separate from Sunshine's web UI
-credentials.
+These commands manage the package's `rustdesk.service`; start, stop and restart
+use `sudo`.
+
+Configure RustDesk's ID/relay settings and access password in its app. These
+settings are separate from Sunshine's web UI credentials.
 
 The installer also links `streaming` for the grouped, colored help; invoke a
 role directly (`sunshine`, `moonlight`, or `rustdesk`) for daily commands.
 
-Download the Debian `.deb` and Android APK from the
-[official RustDesk releases](https://github.com/rustdesk/rustdesk/releases)
-and choose each device's architecture. The Linux client needs X11 for access
-to the login screen; Wayland support remains experimental.
+The Linux client needs X11 for access to the login screen; Wayland support
+remains experimental.
 
 ## Tests
 

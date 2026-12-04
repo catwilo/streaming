@@ -23,8 +23,8 @@ esac
 case $target in both) roles=(sunshine moonlight) ;; *) roles=("$target") ;; esac
 links=("${roles[@]}" streaming)
 if [[ $STREAMING_PLATFORM == termux ]]; then
-    [[ $target == moonlight || $target == rustdesk ]] ||
-        fail "Termux supports Moonlight and RustDesk Android only."
+    [[ $target == moonlight ]] ||
+        fail "RustDesk Android is managed through its APK. Run ./install.sh rustdesk on Debian to manage the server."
     bin_dir="$PREFIX/bin"
 else
     bin_dir="$HOME/.local/bin"
@@ -48,11 +48,6 @@ if [[ $STREAMING_PLATFORM == debian ]]; then
                 fail "RustDesk installation did not provide an executable."
         fi
     done
-elif [[ $STREAMING_PLATFORM == termux && $target == rustdesk ]]; then
-    # shellcheck source=/dev/null
-    source "$STREAMING_ROOT/lib/install/termux.sh"
-    streaming_install_rustdesk_termux
-    [[ ${STREAMING_ANDROID_INSTALL_PENDING:-0} == 0 ]] || exit 0
 fi
 
 for name in "${links[@]}"; do

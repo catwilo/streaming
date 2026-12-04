@@ -19,7 +19,7 @@ streaming_cli() {
             elif [[ $role == moonlight ]]; then
                 printf '%s\n' 'Termux opens Moonlight Android; Debian opens Moonlight Qt.'
             else
-                printf '%s\n' 'Termux opens RustDesk Android; Debian opens its desktop client.'
+                printf '%s\n' 'RustDesk service commands are Debian-only; use the Android APK directly on tx2.'
             fi
             return 0
             ;;
@@ -42,7 +42,7 @@ streaming_cli() {
     if [[ $STREAMING_PLATFORM == termux ]]; then
         case $role in
             moonlight) android_moonlight "$action" "$@" ;;
-            rustdesk) android_rustdesk "$action" ;;
+            rustdesk) fail "RustDesk on Android is managed through its APK; RustDesk service commands run on Debian." ;;
             sunshine) fail "Sunshine runs on Debian only." ;;
         esac
     else

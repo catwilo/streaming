@@ -25,7 +25,7 @@ elif [[ ${1:-} == -h || ${1:-} == --help || -z ${1:-} ]]; then
     printf '%sGroups%s\n' "$bold" "$reset"
     printf '  %sSunshine%s   Server on Debian X11\n' "$cyan" "$reset"
     printf '  %sMoonlight%s  Client on Debian or Termux\n\n' "$green" "$reset"
-    printf '  %sRustDesk%s   Remote support on Debian or Android\n' "$yellow" "$reset"
+    printf '  %sRustDesk%s   Remote support service on Debian\n' "$yellow" "$reset"
     printf '%sSunshine%s\n' "$cyan" "$reset"
     printf '  start                 Start streaming-sunshine.service\n'
     printf '  stop                  Stop the service\n'
@@ -39,11 +39,11 @@ elif [[ ${1:-} == -h || ${1:-} == --help || -z ${1:-} ]]; then
     printf '  status                Show Debian client status\n'
     printf '  logs                  Show Debian client logs\n\n'
     printf '%sRustDesk%s\n' "$yellow" "$reset"
-    printf '  start                 Start the RustDesk desktop client\n'
-    printf '  stop                  Stop its managed client instance\n'
-    printf '  restart               Restart its managed client instance\n'
-    printf '  status                Show Android app or Debian unit status\n'
-    printf '  logs                  Show Android or Debian client logs\n\n'
+    printf '  start                 Start rustdesk.service\n'
+    printf '  stop                  Stop rustdesk.service\n'
+    printf '  restart               Restart rustdesk.service\n'
+    printf '  status                Show rustdesk.service status\n'
+    printf '  logs                  Show rustdesk.service logs\n\n'
     printf '%sExamples%s\n' "$bold" "$reset"
     printf '  sunshine start        moonlight start\n'
     printf '  moonlight start db2 Desktop\n'

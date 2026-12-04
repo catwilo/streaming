@@ -63,24 +63,6 @@ SH
     [[ "$output" == *"already installed (1.5.1)"* ]]
 }
 
-@test "RustDesk Termux installer verifies and opens APK confirmation" {
-    source "$REPO/lib/install/termux.sh"
-    export XDG_CACHE_HOME="$BATS_TEST_TMPDIR/cache"
-    pm() { return 1; }
-    getprop() { printf 'arm64-v8a\n'; }
-    curl() {
-        while (( $# )); do
-            if [[ $1 == --output ]]; then : > "$2"; shift 2; else shift; fi
-        done
-    }
-    sha256sum() { cat >/dev/null; }
-    termux-open() { printf 'APK installer: %s\n' "$1"; }
-    run streaming_install_rustdesk_termux
-    [ "$status" -eq 0 ]
-    [[ "$output" == *"APK installer:"* && "$output" == *"Confirm installation"* ]]
-    [ -f "$XDG_CACHE_HOME/streaming/rustdesk-1.5.1-aarch64-signed.apk" ]
-}
-
 @test "install links Sunshine name to the unified streaming CLI" {
     # Exercise the installer's linking logic in an isolated HOME/PATH.
     tmp="$BATS_TEST_TMPDIR/install-home"
@@ -149,14 +131,8 @@ SH
     [[ "$output" == *'<com.limelight/.PcView>'* ]]
 }
 
-@test "Termux RustDesk commands control only its Android app" {
-    source "$REPO/lib/platforms/termux.sh"
-    pm() { [[ $* == 'path com.carriez.flutter_hbb' ]]; }
-    am() { printf '<%s>\n' "$@"; }
-    run android_rustdesk start
-    [ "$status" -eq 0 ]
-    [[ "$output" == *'<-n>'* && "$output" == *'<com.carriez.flutter_hbb/.MainActivity>'* ]]
-    run android_rustdesk stop
-    [ "$status" -eq 0 ]
-    [[ "$output" == *'<force-stop>'* && "$output" == *'<com.carriez.flutter_hbb>'* ]]
+@test "Termux leaves RustDesk Android to its APK" {
+    run env TERMUX_VERSION=test "$REPO/streaming" rustdesk start
+    [ "$status" -eq 1 ]
+    [[ "$output" == *"managed through its APK"* ]]
 }
