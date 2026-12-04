@@ -39,9 +39,14 @@ SH
     run env HOME="$tmp" PATH="$tmp/bin:/usr/bin:/bin" bash "$REPO/install.sh" rustdesk
     [ "$status" -eq 0 ]
     [ "$(readlink -f "$tmp/.local/bin/rustdesk")" = "$REPO/streaming" ]
+    [ "$(readlink -f "$tmp/.local/bin/streaming")" = "$REPO/streaming" ]
+    run "$tmp/.local/bin/streaming" --help
+    [ "$status" -eq 0 ]
+    [[ "$output" == *"RustDesk"* && "$output" == *"Moonlight"* ]]
     run env HOME="$tmp" PATH="$tmp/bin:/usr/bin:/bin" bash "$REPO/install.sh" rustdesk
     [ "$status" -eq 0 ]
     [ "$(readlink -f "$tmp/.local/bin/rustdesk")" = "$REPO/streaming" ]
+    [ "$(readlink -f "$tmp/.local/bin/streaming")" = "$REPO/streaming" ]
     run "$tmp/.local/bin/rustdesk" --help
     [ "$status" -eq 0 ]
     [[ "$output" == *"Usage: streaming rustdesk"* ]]

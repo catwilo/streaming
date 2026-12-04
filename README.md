@@ -72,6 +72,9 @@ and input permissions. Configure RustDesk's ID/relay settings and access
 password in its app. These settings are separate from Sunshine's web UI
 credentials.
 
+The installer also links `streaming` for the grouped, colored help; invoke a
+role directly (`sunshine`, `moonlight`, or `rustdesk`) for daily commands.
+
 Download the Debian `.deb` and Android APK from the
 [official RustDesk releases](https://github.com/rustdesk/rustdesk/releases)
 and choose each device's architecture. The Linux client needs X11 for access

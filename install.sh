@@ -21,6 +21,7 @@ esac
 (( $# <= 1 )) || fail "See --help."
 (( EUID != 0 )) || fail "Run ./install.sh as your normal user."
 case $target in both) roles=(sunshine moonlight) ;; *) roles=("$target") ;; esac
+links=("${roles[@]}" streaming)
 if [[ $STREAMING_PLATFORM == termux ]]; then
     [[ $target == moonlight || $target == rustdesk ]] ||
         fail "Termux supports Moonlight and RustDesk Android only."
@@ -54,8 +55,8 @@ elif [[ $STREAMING_PLATFORM == termux && $target == rustdesk ]]; then
     [[ ${STREAMING_ANDROID_INSTALL_PENDING:-0} == 0 ]] || exit 0
 fi
 
-for role in "${roles[@]}"; do
-    destination="$bin_dir/$role"
+for name in "${links[@]}"; do
+    destination="$bin_dir/$name"
     entry="$STREAMING_ROOT/streaming"
     if [[ -e $destination || -L $destination ]]; then
         if [[ -L $destination && ! $destination -ef $entry ]]; then
@@ -72,8 +73,8 @@ for role in "${roles[@]}"; do
 done
 
 mkdir -p -- "$bin_dir"
-for role in "${roles[@]}"; do
-    destination="$bin_dir/$role"
+for name in "${links[@]}"; do
+    destination="$bin_dir/$name"
     entry="$STREAMING_ROOT/streaming"
     if [[ -L $destination && ! $destination -ef $entry ]]; then
         ln -sfnT -- "$entry" "$destination"
