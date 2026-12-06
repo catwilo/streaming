@@ -9,7 +9,7 @@ source "$STREAMING_ROOT/lib/platform.sh"
 source "$STREAMING_ROOT/lib/cli.sh"
 
 invoked_as=${0##*/}
-if [[ $invoked_as == sunshine || $invoked_as == moonlight || $invoked_as == rustdesk ]]; then
+if [[ $invoked_as == sunshine || $invoked_as == moonlight ]]; then
     streaming_cli "$invoked_as" "$@"
 elif [[ ${1:-} == sunshine || ${1:-} == moonlight || ${1:-} == rustdesk ]]; then
     role=$1
@@ -50,7 +50,7 @@ elif [[ ${1:-} == -h || ${1:-} == --help || -z ${1:-} ]]; then
     printf '%sExamples%s\n' "$bold" "$reset"
     printf '  sunshine start        moonlight start\n'
     printf '  moonlight start db2 Desktop\n'
-    printf '  rustdesk start        rustdesk status\n'
+    printf '  streaming rustdesk start   streaming rustdesk status\n'
 else
     fail "Unknown component: $1. Run streaming --help."
 fi

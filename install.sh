@@ -31,13 +31,23 @@ if [[ $target == rustdesk-vpn-only ]]; then
     exit 0
 fi
 case $target in both) roles=(sunshine moonlight) ;; *) roles=("$target") ;; esac
-links=("${roles[@]}" streaming)
+links=(streaming)
+for role in "${roles[@]}"; do
+    [[ $role == rustdesk ]] || links+=("$role")
+done
 if [[ $STREAMING_PLATFORM == termux ]]; then
     [[ $target == moonlight ]] ||
         fail "RustDesk Android is managed through its APK. Run ./install.sh rustdesk on Debian to manage the server."
     bin_dir="$PREFIX/bin"
 else
     bin_dir="$HOME/.local/bin"
+fi
+
+# Older releases linked the official RustDesk command name to our CLI.
+# Remove only that known stale symlink; never replace a real executable.
+rustdesk_link="$bin_dir/rustdesk"
+if [[ -L $rustdesk_link && $(readlink -f -- "$rustdesk_link") == "$STREAMING_ROOT/streaming" ]]; then
+    rm -- "$rustdesk_link"
 fi
 
 if [[ $STREAMING_PLATFORM == debian ]]; then
@@ -48,16 +58,17 @@ if [[ $STREAMING_PLATFORM == debian ]]; then
         elif [[ $role == moonlight ]]; then
             streaming_binary moonlight-qt "${MOONLIGHT_BIN:-}" >/dev/null ||
                 fail "Install Moonlight Qt from your trusted package source first."
-        else
-            if ! streaming_binary rustdesk "${RUSTDESK_BIN:-}" >/dev/null; then
-                # shellcheck source=/dev/null
-                source "$STREAMING_ROOT/lib/install/debian.sh"
-                streaming_install_rustdesk_debian
-            fi
-            streaming_binary rustdesk "${RUSTDESK_BIN:-}" >/dev/null ||
-                fail "RustDesk installation did not provide an executable."
         fi
     done
+    if [[ $target == rustdesk ]]; then
+        if ! streaming_binary rustdesk "${RUSTDESK_BIN:-}" >/dev/null; then
+            # shellcheck source=/dev/null
+            source "$STREAMING_ROOT/lib/install/debian.sh"
+            streaming_install_rustdesk_debian
+        fi
+        streaming_binary rustdesk "${RUSTDESK_BIN:-}" >/dev/null ||
+            fail "RustDesk installation did not provide an executable."
+    fi
 fi
 
 for name in "${links[@]}"; do
@@ -68,7 +79,6 @@ for name in "${links[@]}"; do
             old_target=$(readlink -f -- "$destination")
             case $old_target in
                 "$STREAMING_ROOT/run_sunshine.sh"|"$STREAMING_ROOT/run_moonlight.sh") ;;
-                "$STREAMING_ROOT/streaming") ;;
                 *) fail "Existing $destination is not a streaming wrapper." ;;
             esac
         elif [[ ! -L $destination ]]; then

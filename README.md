@@ -50,18 +50,19 @@ Run `streaming --help` for the shared CLI overview. Set `SUNSHINE_BIN` or
 RustDesk is the interactive remote-support option; Sunshine/Moonlight remains
 the low-latency full-desktop stream. On db2, `./install.sh rustdesk` downloads
 the pinned official Debian package, verifies its SHA256, installs it through
-APT, and links the `rustdesk` command. It skips package installation when that
-RustDesk package is already present. On tx2, use the RustDesk APK directly;
+APT, and links the `streaming` command. It skips package installation when that
+RustDesk package is already present. The `rustdesk` command remains the
+official RustDesk application. On tx2, use the RustDesk APK directly;
 this repo does not wrap its Android app.
 
 On Debian, use:
 
 ```sh
-rustdesk start
-rustdesk status
-rustdesk logs
-rustdesk restart
-rustdesk stop
+streaming rustdesk start
+streaming rustdesk status
+streaming rustdesk logs
+streaming rustdesk restart
+streaming rustdesk stop
 ```
 
 These commands manage the package's `rustdesk.service`; start, stop and restart
@@ -77,11 +78,11 @@ This target installs the systemd filter without hand-editing firewall files and
 is safe to rerun. It requires Tailscale and `rustdesk.service` to be active;
 the script performs the install, systemd reload, service restart, and rollback
 on failure.
-The `rustdesk vpn-only` command also exposes the policy operations:
+The grouped CLI also exposes the policy operations:
 ```sh
-rustdesk vpn-only status
-rustdesk vpn-only enable
-rustdesk vpn-only disable
+streaming rustdesk vpn-only status
+streaming rustdesk vpn-only enable
+streaming rustdesk vpn-only disable
 ```
 
 Enabling installs a systemd IP access filter for `rustdesk.service`. It requires
@@ -91,15 +92,18 @@ inbound and outbound IP traffic, including public RustDesk ID and relay traffic.
 This affects the package service only; it does not firewall SSH or other
 programs on Debian. Connect from a tailnet device to db2's Tailscale IP using
 RustDesk direct IP access. Test the connection from tx2 before ending an
-existing remote session. Run `rustdesk vpn-only disable` to remove the filter.
+existing remote session. Run `streaming rustdesk vpn-only disable` to remove
+the filter.
 If a systemd reload or RustDesk restart fails, enabling attempts to clear the
 service-level filter and restart RustDesk.
 
 Configure RustDesk's ID/relay settings and access password in its app. These
 settings are separate from Sunshine's web UI credentials.
 
-The installer also links `streaming` for the grouped, colored help; invoke a
-role directly (`sunshine`, `moonlight`, or `rustdesk`) for daily commands.
+The installer also links `streaming` for the grouped, colored help. Sunshine
+and Moonlight keep their short command links; RustDesk service commands use
+the `streaming rustdesk` group so the official `rustdesk` application remains
+available directly.
 
 The Linux client needs X11 for access to the login screen; Wayland support
 remains experimental.

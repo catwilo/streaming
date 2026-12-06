@@ -28,7 +28,7 @@ setup() { setup_env; }
     [[ "$output" == *"Usage"* && "$output" == *"Examples"* ]]
 }
 
-@test "install links RustDesk command to the shared CLI" {
+@test "install preserves the RustDesk command and exposes service controls through streaming" {
     tmp="$BATS_TEST_TMPDIR/rustdesk-home"
     mkdir -p "$tmp/bin"
     cat > "$tmp/bin/rustdesk" <<'SH'
@@ -38,18 +38,34 @@ SH
     chmod +x "$tmp/bin/rustdesk"
     run env HOME="$tmp" PATH="$tmp/bin:/usr/bin:/bin" bash "$REPO/install.sh" rustdesk
     [ "$status" -eq 0 ]
-    [ "$(readlink -f "$tmp/.local/bin/rustdesk")" = "$REPO/streaming" ]
+    [ ! -e "$tmp/.local/bin/rustdesk" ]
     [ "$(readlink -f "$tmp/.local/bin/streaming")" = "$REPO/streaming" ]
     run "$tmp/.local/bin/streaming" --help
     [ "$status" -eq 0 ]
     [[ "$output" == *"RustDesk"* && "$output" == *"Moonlight"* ]]
     run env HOME="$tmp" PATH="$tmp/bin:/usr/bin:/bin" bash "$REPO/install.sh" rustdesk
     [ "$status" -eq 0 ]
-    [ "$(readlink -f "$tmp/.local/bin/rustdesk")" = "$REPO/streaming" ]
+    [ ! -e "$tmp/.local/bin/rustdesk" ]
     [ "$(readlink -f "$tmp/.local/bin/streaming")" = "$REPO/streaming" ]
-    run "$tmp/.local/bin/rustdesk" --help
+    run "$tmp/.local/bin/streaming" rustdesk --help
     [ "$status" -eq 0 ]
     [[ "$output" == *"Usage: streaming rustdesk"* ]]
+}
+
+@test "RustDesk install removes only the old wrapper symlink" {
+    tmp="$BATS_TEST_TMPDIR/legacy-rustdesk-home"
+    mkdir -p "$tmp/.local/bin" "$tmp/bin"
+    ln -s "$REPO/streaming" "$tmp/.local/bin/rustdesk"
+    cat > "$tmp/bin/rustdesk" <<'SH'
+#!/usr/bin/env bash
+exit 0
+SH
+    chmod +x "$tmp/bin/rustdesk"
+    run env HOME="$tmp" PATH="$tmp/bin:/usr/bin:/bin" bash "$REPO/install.sh" rustdesk
+    [ "$status" -eq 0 ]
+    [ ! -L "$tmp/.local/bin/rustdesk" ]
+    [ -x "$tmp/bin/rustdesk" ]
+    [ "$(readlink -f "$tmp/.local/bin/streaming")" = "$REPO/streaming" ]
 }
 
 @test "RustDesk Debian installer skips an already installed package" {
