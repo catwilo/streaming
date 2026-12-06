@@ -18,4 +18,8 @@
   delegates RustDesk to the package's system service. Sunshine owns the
   display-environment and X11 checks; package-specific process management
   avoids running duplicate RustDesk clients.
+- `lib/platforms/debian-rustdesk-vpn-only.sh` manages a systemd IP
+  allow-list for the RustDesk package service. The drop-in permits loopback
+  and Tailscale IPv4/IPv6 ranges, blocking other service traffic without
+  changing the host firewall or other units.
 - `lib/install/debian.sh` owns the checksum-verified RustDesk APT install.

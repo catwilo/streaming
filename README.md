@@ -67,6 +67,23 @@ rustdesk stop
 These commands manage the package's `rustdesk.service`; start, stop and restart
 use `sudo`.
 
+RustDesk's package service can be restricted to Tailscale address ranges:
+```sh
+rustdesk vpn-only status
+rustdesk vpn-only enable
+```
+
+Enabling installs a systemd IP access filter for `rustdesk.service`. It requires
+systemd cgroup BPF IP filtering. The filter allows
+loopback and Tailscale IPv4/IPv6 addresses, while blocking the service's other
+inbound and outbound IP traffic, including public RustDesk ID and relay traffic.
+This affects the package service only; it does not firewall SSH or other
+programs on Debian. Connect from a tailnet device to db2's Tailscale IP using
+RustDesk direct IP access. Test the connection from tx2 before ending an
+existing remote session. Run `rustdesk vpn-only disable` to remove the filter.
+If a systemd reload or RustDesk restart fails, enabling attempts to clear the
+service-level filter and restart RustDesk.
+
 Configure RustDesk's ID/relay settings and access password in its app. These
 settings are separate from Sunshine's web UI credentials.
 

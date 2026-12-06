@@ -43,7 +43,10 @@ elif [[ ${1:-} == -h || ${1:-} == --help || -z ${1:-} ]]; then
     printf '  stop                  Stop rustdesk.service\n'
     printf '  restart               Restart rustdesk.service\n'
     printf '  status                Show rustdesk.service status\n'
-    printf '  logs                  Show rustdesk.service logs\n\n'
+    printf '  logs                  Show rustdesk.service logs\n'
+    printf '  vpn-only status       Show RustDesk network restrictions\n'
+    printf '  vpn-only enable       Allow RustDesk only over Tailscale\n'
+    printf '  vpn-only disable      Remove the Tailscale-only restriction\n\n'
     printf '%sExamples%s\n' "$bold" "$reset"
     printf '  sunshine start        moonlight start\n'
     printf '  moonlight start db2 Desktop\n'

@@ -13,7 +13,12 @@ streaming_cli() {
     fi
     case $action in
         help|-h|--help)
-            printf 'Usage: streaming %s start|status|logs|restart|stop\n' "$role"
+            if [[ $role == rustdesk ]]; then
+                printf '%s\n' 'Usage: streaming rustdesk start|status|logs|restart|stop'
+                printf '%s\n' '       streaming rustdesk vpn-only status|enable|disable'
+            else
+                printf 'Usage: streaming %s start|status|logs|restart|stop\n' "$role"
+            fi
             if [[ $role == sunshine ]]; then
                 printf '%s\n' 'Start from the Debian desktop terminal or its user systemd manager.'
             elif [[ $role == moonlight ]]; then
@@ -30,6 +35,11 @@ streaming_cli() {
                 fail "$role start takes no arguments."
             fi
             ;;
+        vpn-only)
+            [[ $role == rustdesk ]] || fail "vpn-only is available for RustDesk only."
+            (( $# == 1 )) || fail "Use rustdesk vpn-only status|enable|disable."
+            case $1 in status|enable|disable) ;; *) fail "Use rustdesk vpn-only status|enable|disable." ;; esac
+            ;;
         stop|restart|status|logs)
             (( $# == 0 )) || fail "$action takes no arguments."
             ;;
@@ -39,6 +49,13 @@ streaming_cli() {
     STREAMING_PLATFORM=$(platform_detect)
     # shellcheck source=/dev/null
     source "$STREAMING_ROOT/lib/platforms/$STREAMING_PLATFORM.sh"
+    if [[ $action == vpn-only ]]; then
+        [[ $STREAMING_PLATFORM == debian ]] || fail "RustDesk network restrictions require Debian."
+        # shellcheck source=/dev/null
+        source "$STREAMING_ROOT/lib/platforms/debian-rustdesk-vpn-only.sh"
+        debian_rustdesk_vpn_only "$@"
+        return
+    fi
     if [[ $STREAMING_PLATFORM == termux ]]; then
         case $role in
             moonlight) android_moonlight "$action" "$@" ;;
