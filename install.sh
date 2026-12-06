@@ -12,14 +12,24 @@ case ${1:-} in
         if [[ $STREAMING_PLATFORM == termux ]]; then target=moonlight; else target=sunshine; fi
         ;;
     -h|--help)
-        printf '%s\n' 'Usage: ./install.sh [sunshine|moonlight|rustdesk|both]'
+        printf '%s\n' 'Usage: ./install.sh [sunshine|moonlight|rustdesk|rustdesk-vpn-only|both]'
         exit 0
         ;;
-    sunshine|moonlight|rustdesk|both) target=$1 ;;
+    sunshine|moonlight|rustdesk|rustdesk-vpn-only|both) target=$1 ;;
     *) fail "Unknown component: $1. See --help." ;;
 esac
 (( $# <= 1 )) || fail "See --help."
 (( EUID != 0 )) || fail "Run ./install.sh as your normal user."
+if [[ $target == rustdesk-vpn-only ]]; then
+    [[ $STREAMING_PLATFORM == debian ]] ||
+        fail "RustDesk Tailscale-only setup is Debian-only."
+    streaming_binary rustdesk "${RUSTDESK_BIN:-}" >/dev/null ||
+        fail "Install RustDesk first with ./install.sh rustdesk."
+    # shellcheck source=/dev/null
+    source "$STREAMING_ROOT/lib/platforms/debian-rustdesk-vpn-only.sh"
+    debian_rustdesk_vpn_only enable
+    exit 0
+fi
 case $target in both) roles=(sunshine moonlight) ;; *) roles=("$target") ;; esac
 links=("${roles[@]}" streaming)
 if [[ $STREAMING_PLATFORM == termux ]]; then

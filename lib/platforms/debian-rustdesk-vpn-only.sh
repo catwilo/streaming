@@ -8,16 +8,21 @@ debian_rustdesk_vpn_only() {
             systemctl show -p IPAddressAllow -p IPAddressDeny rustdesk.service
             ;;
         enable)
+            policy=$(_debian_rustdesk_vpn_only_policy) || return
+            case $policy in
+                tailscale)
+                    printf '%s\n' 'RustDesk Tailscale-only filter is already enabled.'
+                    return 0
+                    ;;
+                none) ;;
+                *) fail "RustDesk already has another IP access policy; inspect it before changing the filter." ;;
+            esac
             tailscale status ||
                 fail "Tailscale is not connected; refusing to change RustDesk network policy."
             ip link show dev tailscale0 ||
                 fail "Tailscale interface tailscale0 is unavailable."
             systemctl is-active --quiet rustdesk.service ||
                 fail "Start rustdesk.service before enabling the Tailscale-only filter."
-            policy=$(_debian_rustdesk_vpn_only_policy) || return
-            if [[ $policy != none && $policy != tailscale ]]; then
-                fail "RustDesk already has another IP access policy; inspect it before changing the filter."
-            fi
             config=$STREAMING_ROOT/config/rustdesk-tailscale-only.conf
             sudo install -D -m 0644 "$config" "$dropin" || return
             if ! sudo systemctl daemon-reload; then

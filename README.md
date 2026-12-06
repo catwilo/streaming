@@ -67,10 +67,21 @@ rustdesk stop
 These commands manage the package's `rustdesk.service`; start, stop and restart
 use `sudo`.
 
-RustDesk's package service can be restricted to Tailscale address ranges:
+On db2, after distributing the repo and installing RustDesk, apply the
+service filter with the installer target:
+```sh
+./install.sh rustdesk-vpn-only
+```
+
+This target installs the systemd filter without hand-editing firewall files and
+is safe to rerun. It requires Tailscale and `rustdesk.service` to be active;
+the script performs the install, systemd reload, service restart, and rollback
+on failure.
+The `rustdesk vpn-only` command also exposes the policy operations:
 ```sh
 rustdesk vpn-only status
 rustdesk vpn-only enable
+rustdesk vpn-only disable
 ```
 
 Enabling installs a systemd IP access filter for `rustdesk.service`. It requires

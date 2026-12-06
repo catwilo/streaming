@@ -148,3 +148,32 @@ setup() { setup_env; }
     [ "$status" -ne 0 ]
     [[ "$output" == *"RustDesk network restrictions require Debian."* ]]
 }
+@test "RustDesk Tailscale-only enable is a no-op when already applied" {
+    source "$REPO/lib/platforms/debian-rustdesk-vpn-only.sh"
+    systemctl() {
+        if [[ $* == *IPAddressAllow* ]]; then
+            printf 'localhost 100.64.0.0/10 fd7a:115c:a1e0::/48\n'
+        else
+            printf 'any\n'
+        fi
+    }
+    tailscale() { printf 'unexpected tailscale call\n'; }
+    ip() { printf 'unexpected ip call\n'; }
+    sudo() { printf 'unexpected sudo call\n'; }
+    run debian_rustdesk_vpn_only enable
+    [ "$status" -eq 0 ]
+    [[ "$output" == *"already enabled"* ]]
+    [[ "$output" != *"unexpected"* ]]
+}
+
+@test "Installer help lists the repeatable RustDesk policy target" {
+    run env TERMUX_VERSION=test "$REPO/install.sh" --help
+    [ "$status" -eq 0 ]
+    [[ "$output" == *"rustdesk-vpn-only"* ]]
+}
+
+@test "Installer rejects RustDesk policy target on Termux" {
+    run env TERMUX_VERSION=test "$REPO/install.sh" rustdesk-vpn-only
+    [ "$status" -ne 0 ]
+    [[ "$output" == *"setup is Debian-only"* ]]
+}

@@ -2,10 +2,10 @@
 
 - `streaming` is the only CLI entry point. It resolves the checkout and calls
   the common dispatcher in `lib/cli.sh`.
-- `install.sh` idempotently installs RustDesk on Debian through APT using the
-  checksum-verified official `.deb`. It then creates role symlinks and the
-  general `streaming` help link. Sunshine and Moonlight packages and the
-  RustDesk Android APK remain externally managed.
+- `install.sh` installs RustDesk on Debian through APT using the
+  checksum-verified official `.deb`, creates role symlinks, and provides the
+  `rustdesk-vpn-only` target to apply its systemd IP filter. Sunshine and
+  Moonlight packages and the RustDesk Android APK remain externally managed.
 - `lib/platform.sh` detects Termux or Debian and resolves Debian binaries,
   excluding this repo's wrappers.
 - `lib/platforms/debian.sh` passes the active display environment into
