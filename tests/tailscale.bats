@@ -18,9 +18,9 @@ setup() { setup_env; }
     source "$REPO/lib/platforms/debian-rustdesk-vpn-only.sh"
     systemctl() {
         if [[ $* == *IPAddressAllow* ]]; then
-            printf 'localhost 100.64.0.0/10 fd7a:115c:a1e0::/48\n'
+            printf '127.0.0.0/8 fd7a:115c:a1e0::/48 ::1/128 100.64.0.0/10\n'
         else
-            printf 'any\n'
+            printf '0.0.0.0/0 ::/0\n'
         fi
     }
     sudo() { printf 'sudo %s\n' "$*"; }
@@ -54,7 +54,7 @@ setup() { setup_env; }
 
 @test "RustDesk Tailscale-only enable preserves another IP policy" {
     source "$REPO/lib/platforms/debian-rustdesk-vpn-only.sh"
-    tailscale() { return 0; }
+    tailscale() { printf '100.85.12.63 db2\n'; }
     ip() { return 0; }
     systemctl() {
         if [[ $* == *IPAddressAllow* ]]; then printf '127.0.0.1\n'; elif [[ $* == *IPAddressDeny* ]]; then printf 'any\n'; fi
@@ -109,7 +109,8 @@ setup() { setup_env; }
 
 @test "RustDesk Tailscale-only enable stops if the interface is missing" {
     source "$REPO/lib/platforms/debian-rustdesk-vpn-only.sh"
-    tailscale() { return 0; }
+    systemctl() { return 0; }
+    tailscale() { printf '100.85.12.63 db2\n'; }
     ip() { return 1; }
     sudo() { printf 'unexpected sudo call\n'; }
     run debian_rustdesk_vpn_only enable
@@ -120,6 +121,7 @@ setup() { setup_env; }
 
 @test "RustDesk Tailscale-only enable stops if Tailscale is disconnected" {
     source "$REPO/lib/platforms/debian-rustdesk-vpn-only.sh"
+    systemctl() { return 0; }
     tailscale() { return 1; }
     ip() { printf 'unexpected ip call\n'; }
     sudo() { printf 'unexpected sudo call\n'; }
@@ -152,9 +154,9 @@ setup() { setup_env; }
     source "$REPO/lib/platforms/debian-rustdesk-vpn-only.sh"
     systemctl() {
         if [[ $* == *IPAddressAllow* ]]; then
-            printf 'localhost 100.64.0.0/10 fd7a:115c:a1e0::/48\n'
+            printf '127.0.0.0/8 fd7a:115c:a1e0::/48 ::1/128 100.64.0.0/10\n'
         else
-            printf 'any\n'
+            printf '0.0.0.0/0 ::/0\n'
         fi
     }
     tailscale() { printf 'unexpected tailscale call\n'; }

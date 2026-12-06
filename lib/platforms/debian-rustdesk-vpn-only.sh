@@ -68,11 +68,34 @@ _debian_rustdesk_vpn_only_policy() {
     deny=$(systemctl show -p IPAddressDeny --value rustdesk.service) || return
     if [[ -z $allow && -z $deny ]]; then
         printf '%s\n' none
-    elif [[ $allow == 'localhost 100.64.0.0/10 fd7a:115c:a1e0::/48' && $deny == any ]]; then
+    elif { _debian_rustdesk_values_match "$allow" 'localhost 100.64.0.0/10 fd7a:115c:a1e0::/48' ||
+           _debian_rustdesk_values_match "$allow" '127.0.0.0/8 ::1/128 100.64.0.0/10 fd7a:115c:a1e0::/48'; } &&
+         { _debian_rustdesk_values_match "$deny" any ||
+           _debian_rustdesk_values_match "$deny" '0.0.0.0/0 ::/0'; }; then
         printf '%s\n' tailscale
     else
         printf '%s\n' custom
     fi
+}
+
+_debian_rustdesk_values_match() {
+    local actual=$1 expected=$2 item candidate found
+    local IFS=$' \t'
+    local -a actual_values=() expected_values=()
+    read -r -a actual_values <<< "$actual"
+    read -r -a expected_values <<< "$expected"
+    (( ${#actual_values[@]} == ${#expected_values[@]} )) || return 1
+    for item in "${expected_values[@]}"; do
+        found=0
+        for candidate in "${actual_values[@]}"; do
+            if [[ $candidate == "$item" ]]; then
+                found=1
+                break
+            fi
+        done
+        (( found == 1 )) || return 1
+    done
+    return 0
 }
 
 _debian_rustdesk_vpn_only_reset() {
