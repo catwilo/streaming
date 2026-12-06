@@ -51,7 +51,8 @@ _debian_rustdesk_service() {
                 printf '%s is stopped.\n' rustdesk
                 return 0
             fi
-            systemctl status --no-pager "$unit"
+            systemctl status --no-pager "$unit" || return
+            _debian_rustdesk_id
             ;;
         logs)
             if [[ $(systemctl show -p LoadState --value "$unit" 2>/dev/null || true) == not-found ]]; then
@@ -78,6 +79,24 @@ _debian_rustdesk_service() {
             fi
             ;;
     esac
+}
+
+_debian_rustdesk_id() {
+    local id
+    command -v rustdesk >/dev/null 2>&1 || {
+        printf 'RustDesk ID unavailable: binary not found.\n' >&2
+        return 1
+    }
+    id=$(rustdesk --get-id 2>/dev/null) || {
+        printf 'RustDesk ID unavailable. Run status from the Debian desktop user.\n' >&2
+        return 1
+    }
+    id=${id//$'\r'/}
+    if [[ -z $id || $id == *$'\n'* ]]; then
+        printf 'RustDesk returned an invalid ID.\n' >&2
+        return 1
+    fi
+    printf 'RustDesk ID: %s\n' "$id"
 }
 
 _debian_unit_state() {

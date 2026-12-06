@@ -112,6 +112,20 @@ SH
     [[ "$output" == *'Cannot query rustdesk.service'* ]]
 }
 
+@test "RustDesk status includes the server ID when active" {
+    source "$REPO/lib/platforms/debian.sh"
+    systemctl() {
+        if [[ $* == *is-active* ]]; then return 0; fi
+        printf 'RustDesk service status\n'
+    }
+    command() { builtin command "$@"; }
+    rustdesk() { [[ $1 == --get-id ]] && printf '54053751\n'; }
+    run debian_service rustdesk status
+    [ "$status" -eq 0 ]
+    [[ "$output" == *'RustDesk service status'* ]]
+    [[ "$output" == *'RustDesk ID: 54053751'* ]]
+}
+
 @test "Moonlight keeps the app name as a single literal argument" {
     source "$REPO/lib/platforms/debian.sh"
     systemctl() { return 1; }
