@@ -3,6 +3,18 @@ load helpers
 
 setup() { setup_env; }
 
+stub_latest_rustdesk() {
+    cat > "$1/bin/curl" <<'SH'
+#!/usr/bin/env bash
+printf '%s\n' '{"tag_name":"1.5.3","assets":[{"name":"rustdesk-1.5.3-x86_64.deb","digest":"sha256:0000000000000000000000000000000000000000000000000000000000000000","browser_download_url":"https://github.com/rustdesk/rustdesk/releases/download/1.5.3/rustdesk-1.5.3-x86_64.deb"}]}'
+SH
+    cat > "$1/bin/dpkg-query" <<'SH'
+#!/usr/bin/env bash
+printf '1.5.3'
+SH
+    chmod +x "$1/bin/curl" "$1/bin/dpkg-query"
+}
+
 @test "Sunshine rejects Termux before invoking a service manager" {
     run env TERMUX_VERSION=test "$REPO/streaming" sunshine start
     [ "$status" -eq 1 ]
@@ -36,6 +48,7 @@ setup() { setup_env; }
 exit 0
 SH
     chmod +x "$tmp/bin/rustdesk"
+    stub_latest_rustdesk "$tmp"
     run env HOME="$tmp" PATH="$tmp/bin:/usr/bin:/bin" bash "$REPO/install.sh" rustdesk
     [ "$status" -eq 0 ]
     [ ! -e "$tmp/.local/bin/rustdesk" ]
@@ -61,6 +74,7 @@ SH
 exit 0
 SH
     chmod +x "$tmp/bin/rustdesk"
+    stub_latest_rustdesk "$tmp"
     run env HOME="$tmp" PATH="$tmp/bin:/usr/bin:/bin" bash "$REPO/install.sh" rustdesk
     [ "$status" -eq 0 ]
     [ ! -L "$tmp/.local/bin/rustdesk" ]
@@ -68,15 +82,36 @@ SH
     [ "$(readlink -f "$tmp/.local/bin/streaming")" = "$REPO/streaming" ]
 }
 
-@test "RustDesk Debian installer skips an already installed package" {
+@test "RustDesk Debian installer skips the latest installed release" {
     source "$REPO/lib/install/debian.sh"
-    dpkg-query() {
-        if [[ $* == *'db:Status-Status'* ]]; then printf 'installed\n';
-        else printf '1.5.1\n'; fi
-    }
+    curl() { printf '%s\n' '{"tag_name":"1.5.3","assets":[{"name":"rustdesk-1.5.3-x86_64.deb","digest":"sha256:0000000000000000000000000000000000000000000000000000000000000000","browser_download_url":"https://github.com/rustdesk/rustdesk/releases/download/1.5.3/rustdesk-1.5.3-x86_64.deb"}]}'; }
+    dpkg-query() { printf '1.5.3'; }
     run streaming_install_rustdesk_debian
     [ "$status" -eq 0 ]
-    [[ "$output" == *"already installed (1.5.1)"* ]]
+    [[ "$output" == *"1.5.3 is already installed"* ]]
+}
+
+@test "RustDesk Debian installer verifies and upgrades an older release" {
+    source "$REPO/lib/install/debian.sh"
+    local hash fixture
+    hash=$(printf 'fake-deb' | sha256sum)
+    hash=${hash%% *}
+    fixture="{\"tag_name\":\"1.5.3\",\"assets\":[{\"name\":\"rustdesk-1.5.3-x86_64.deb\",\"digest\":\"sha256:$hash\",\"browser_download_url\":\"https://github.com/rustdesk/rustdesk/releases/download/1.5.3/rustdesk-1.5.3-x86_64.deb\"}]}"
+    dpkg-query() { printf '1.5.1'; }
+    curl() {
+        local argument previous=
+        for argument in "$@"; do
+            if [[ $previous == --output ]]; then printf 'fake-deb' > "$argument"; return; fi
+            previous=$argument
+        done
+        printf '%s\n' "$fixture"
+    }
+    sudo() { printf 'sudo %s\n' "$*"; }
+    run streaming_install_rustdesk_debian
+    [[ $status -eq 0 ]] || printf '%s\n' "$output" >&3
+    [ "$status" -eq 0 ]
+    [[ "$output" == *'OK'* ]]
+    [[ "$output" == *'sudo apt-get install -y '* ]]
 }
 
 @test "install links Sunshine name to the unified streaming CLI" {

@@ -1,36 +1,39 @@
 #!/usr/bin/env bash
 
-# Install the official RustDesk Debian package through APT, verifying the
-# pinned upstream release before handing the local package to APT.
-streaming_install_rustdesk_debian() {
-    local version=1.5.1 sha256=b5d682ad90cb7571ecbdbf26eef58d3c4514e726a74ef6d08ce3f0b114ef0bd9
-    local package="rustdesk-$version-x86_64.deb" tmpdir
-    if [[ $(dpkg-query -W -f='${db:Status-Status}' rustdesk 2>/dev/null || true) == installed ]]; then
-        printf 'RustDesk package is already installed (%s).\n' "$(dpkg-query -W -f='${Version}' rustdesk)"
+# Install the latest official RustDesk Debian release after checking the
+# SHA-256 digest published for its asset by the GitHub release API.
+streaming_install_rustdesk_debian() (
+    local arch release version package_name asset url digest sha256 installed tmpdir package tool
+    case $(dpkg --print-architecture) in
+        amd64) arch=x86_64 ;;
+        arm64) arch=aarch64 ;;
+        *) fail "RustDesk Debian releases support amd64 and arm64 on this installer." ;;
+    esac
+    for tool in curl jq sha256sum sudo; do
+        command -v "$tool" >/dev/null || fail "Install $tool to install RustDesk."
+    done
+    release=$(curl -fLsS --retry 2 https://api.github.com/repos/rustdesk/rustdesk/releases/latest) ||
+        fail "Could not query the latest official RustDesk release."
+    version=$(jq -er '.tag_name | select(test("^[0-9]+\\.[0-9]+\\.[0-9]+$"))' <<< "$release") ||
+        fail "The latest RustDesk release has no supported version tag."
+    package_name="rustdesk-$version-$arch.deb"
+    asset=$(jq -er --arg name "$package_name" \
+        '.assets[] | select(.name == $name) | select(.digest | test("^sha256:[a-f0-9]{64}$")) | [.browser_download_url, .digest] | @tsv' \
+        <<< "$release") || fail "The latest RustDesk release has no verified $package_name asset."
+    IFS=$'\t' read -r url digest <<< "$asset"
+    [[ $url == "https://github.com/rustdesk/rustdesk/releases/download/$version/$package_name" ]] ||
+        fail "RustDesk release asset URL is unexpected."
+    sha256=${digest#sha256:}
+    installed=$(dpkg-query -W -f='${Version}' rustdesk 2>/dev/null || true)
+    if [[ -n $installed ]] && dpkg --compare-versions "$installed" ge "$version"; then
+        printf 'RustDesk %s is already installed; latest GitHub release is %s.\n' "$installed" "$version"
         return 0
     fi
-    [[ $(dpkg --print-architecture) == amd64 ]] ||
-        fail "Pinned RustDesk package is amd64; this Debian host is $(dpkg --print-architecture)."
-    command -v curl >/dev/null || fail "Install curl to fetch the official RustDesk package."
-    command -v sha256sum >/dev/null || fail "Install coreutils to verify the RustDesk package."
-    command -v sudo >/dev/null || fail "Install sudo to install the RustDesk Debian package."
-    tmpdir=$(mktemp -d "${TMPDIR:-/tmp}/streaming-rustdesk.XXXXXX")
-    package="$tmpdir/$package"
-    if ! curl -fL --retry 2 --output "$package" \
-        "https://github.com/rustdesk/rustdesk/releases/download/$version/rustdesk-$version-x86_64.deb"; then
-        rmdir "$tmpdir" 2>/dev/null || true
-        fail "Could not download RustDesk $version from its official release."
-    fi
-    if ! printf '%s  %s\n' "$sha256" "$package" | sha256sum -c -; then
-        rm -f -- "$package"
-        rmdir "$tmpdir" 2>/dev/null || true
-        fail "RustDesk package checksum does not match the official release."
-    fi
-    if ! sudo apt-get install -y "$package"; then
-        rm -f -- "$package"
-        rmdir "$tmpdir" 2>/dev/null || true
-        fail "APT could not install the RustDesk package or its dependencies."
-    fi
-    rm -f -- "$package"
-    rmdir "$tmpdir" 2>/dev/null || true
-}
+    tmpdir=$(mktemp -d "${TMPDIR:-/tmp}/streaming-rustdesk.XXXXXX") || return
+    package="$tmpdir/$package_name"
+    trap 'rm -f -- "$package"; rmdir -- "$tmpdir" 2>/dev/null || true' EXIT
+    curl -fLsS --retry 2 --output "$package" "$url" || fail "Could not download RustDesk $version."
+    printf '%s  %s\n' "$sha256" "$package" | sha256sum -c - ||
+        fail "RustDesk package checksum does not match the GitHub release."
+    sudo apt-get install -y "$package" || fail "APT could not install RustDesk $version."
+)

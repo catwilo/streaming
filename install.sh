@@ -61,11 +61,9 @@ if [[ $STREAMING_PLATFORM == debian ]]; then
         fi
     done
     if [[ $target == rustdesk ]]; then
-        if ! streaming_binary rustdesk "${RUSTDESK_BIN:-}" >/dev/null; then
-            # shellcheck source=/dev/null
-            source "$STREAMING_ROOT/lib/install/debian.sh"
-            streaming_install_rustdesk_debian
-        fi
+        # shellcheck source=/dev/null
+        source "$STREAMING_ROOT/lib/install/debian.sh"
+        streaming_install_rustdesk_debian
         streaming_binary rustdesk "${RUSTDESK_BIN:-}" >/dev/null ||
             fail "RustDesk installation did not provide an executable."
     fi

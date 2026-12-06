@@ -48,10 +48,10 @@ Run `streaming --help` for the shared CLI overview. Set `SUNSHINE_BIN` or
 ## RustDesk remote support
 
 RustDesk is the interactive remote-support option; Sunshine/Moonlight remains
-the low-latency full-desktop stream. On db2, `./install.sh rustdesk` downloads
-the pinned official Debian package, verifies its SHA256, installs it through
-APT, and links the `streaming` command. It skips package installation when that
-RustDesk package is already present. The `rustdesk` command remains the
+the low-latency full-desktop stream. On db2, `./install.sh rustdesk` queries
+the latest official GitHub release, verifies the Debian package against its
+published SHA-256 digest, upgrades through APT when needed, and links the
+`streaming` command. The `rustdesk` command remains the
 official RustDesk application. On tx2, use the RustDesk APK directly;
 this repo does not wrap its Android app.
 
